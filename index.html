@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChromaFlow — Color Palette Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        corePlugins: { preflight: false },
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+              mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+            },
+          },
+        },
+      };
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== Header / Navigation ==================== -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <!-- App Title -->
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="bm-1"></span>
+            <span class="bm-2"></span>
+            <span class="bm-3"></span>
+            <span class="bm-4"></span>
+          </div>
+          <div class="brand-copy">
+            <h1 class="brand-title">ChromaFlow</h1>
+            <span class="brand-sub">Simple Web Palette Studio</span>
+          </div>
+        </div>
+
+        <!-- Website URL Recommender Input Bar -->
+        <form class="url-bar" id="urlForm" autocomplete="off" novalidate>
+          <div class="url-input-wrap">
+            <svg class="url-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M2 12h20"></path>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <label for="urlInput" class="sr-only">Analyze Your Website URL</label>
+            <input
+              id="urlInput"
+              type="text"
+              class="url-input"
+              placeholder="Paste website URL (e.g. bakery.shop or stripe.com)"
+              spellcheck="false"
+            />
+          </div>
+          <button type="submit" class="btn btn-secondary url-submit" id="analyzeUrlBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
+            </svg>
+            <span>Analyze URL</span>
+          </button>
+        </form>
+
+        <!-- Primary Controls -->
+        <div class="topbar-actions">
+          <div class="segmented" role="group" aria-label="Preview mode">
+            <button type="button" class="seg-btn is-active" data-mode="light" id="modeLightBtn" title="Light preview mode">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+              <span>Light</span>
+            </button>
+            <button type="button" class="seg-btn" data-mode="dark" id="modeDarkBtn" title="Dark preview mode">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+              </svg>
+              <span>Dark</span>
+            </button>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="generateBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+            </svg>
+            <span>Generate New Palette</span>
+            <kbd class="kbd-hint">Space</kbd>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== Website URL Recommender Panel ==================== -->
+    <section class="recommender-wrap" id="recommenderPanel" aria-label="Analyze Your Website URL" hidden>
+      <div class="recommender-card">
+        <div class="rec-header">
+          <div class="rec-title-group">
+            <h2 class="rec-title">Website Palette Recommendation</h2>
+            <span class="rec-source-badge" id="recSourceBadge">Smart Domain Analyzer</span>
+            <span class="rec-site-label" id="recSiteLabel"></span>
+          </div>
+          <button type="button" class="icon-btn icon-btn-sm" id="closeRecBtn" aria-label="Close recommendation panel" title="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="rec-body">
+          <div class="rec-left">
+            <div class="rec-meta-row">
+              <span class="rec-category-pill" id="recCategoryPill">Tech / SaaS</span>
+              <span class="rec-note" id="recNote"></span>
+            </div>
+            <p class="rec-explanation" id="recExplanation"></p>
+
+            <div class="rec-fallback">
+              <div class="rec-fallback-label">Quick category override / describe your site:</div>
+              <div class="rec-category-chips" id="recCategoryChips"></div>
+              <form class="rec-describe-form" id="recDescribeForm" autocomplete="off">
+                <label for="recDescribeInput" class="sr-only">Describe your website</label>
+                <input
+                  id="recDescribeInput"
+                  type="text"
+                  class="rec-describe-input"
+                  placeholder="Or describe your site (e.g. minimalist ceramic shop, fintech app...)"
+                />
+                <button type="submit" class="btn btn-secondary btn-sm">Match</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="rec-right">
+            <div class="rec-swatches" id="recSwatches"></div>
+            <div class="rec-actions">
+              <button type="button" class="btn btn-secondary" id="recShuffleBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                  <line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+                Another Variation
+              </button>
+              <button type="button" class="btn btn-primary" id="applyRecBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Apply to Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Workspace Tabs (shown below 980px) -->
+    <div class="mobile-tabs" role="tablist" aria-label="Workspace view">
+      <button type="button" class="mobile-tab is-active" data-view-tab="palette" role="tab" aria-selected="true">Palette Swatches</button>
+      <button type="button" class="mobile-tab" data-view-tab="preview" role="tab" aria-selected="false">Live Preview</button>
+    </div>
+
+    <!-- ==================== Main Split Workspace ==================== -->
+    <main class="workspace" data-active-tab="palette">
+      <!-- Left Column: Color Palette Generator Panel -->
+      <aside class="palette-pane" aria-label="Color palette generator">
+        <div class="pane-card">
+          <div class="pane-head">
+            <div>
+              <h2 class="pane-title">Color Palette</h2>
+              <p class="pane-sub">Click any swatch or HEX code to copy. Press <kbd class="kbd-inline">Space</kbd> to regenerate.</p>
+            </div>
+            <div class="history-btns">
+              <button type="button" class="icon-btn icon-btn-sm" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 7v6h6"></path>
+                  <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+                </svg>
+              </button>
+              <button type="button" class="icon-btn icon-btn-sm" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 7v6h-6"></path>
+                  <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Harmony Rule Pills -->
+          <div class="harmony-block">
+            <span class="block-label">Harmony rule</span>
+            <div class="harmony-pills" id="harmonyPills" role="group" aria-label="Color harmony rules">
+              <button type="button" class="pill-btn is-active" data-harmony="analogous">Analogous</button>
+              <button type="button" class="pill-btn" data-harmony="complementary">Complementary</button>
+              <button type="button" class="pill-btn" data-harmony="triadic">Triadic</button>
+              <button type="button" class="pill-btn" data-harmony="monochromatic">Monochromatic</button>
+              <button type="button" class="pill-btn" data-harmony="pastel">Pastel</button>
+              <button type="button" class="pill-btn" data-harmony="earthy">Earthy</button>
+            </div>
+          </div>
+
+          <!-- WCAG Contrast Ratio Badge -->
+          <div class="contrast-box" id="contrastBox" aria-label="Accessibility contrast check">
+            <div class="contrast-main">
+              <div class="contrast-sample" id="contrastSample">Aa</div>
+              <div class="contrast-info">
+                <div class="contrast-top">
+                  <span class="contrast-title">Text on Background</span>
+                  <span class="wcag-badge" id="wcagBadge">AAA · 15.8:1</span>
+                </div>
+                <span class="contrast-desc" id="contrastDesc">Excellent readability for body text and headings.</span>
+              </div>
+            </div>
+            <div class="contrast-mini-row" id="contrastMiniRow">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- 5 Color Swatches -->
+          <div class="swatch-list" id="swatchList">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Footer Actions -->
+          <div class="pane-footer">
+            <button type="button" class="btn btn-secondary flex-1" id="copyAllHexBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              Copy All HEX
+            </button>
+            <button type="button" class="btn btn-secondary flex-1" id="exportBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 18l6-6-6-6"></path>
+                <path d="M8 6l-6 6 6 6"></path>
+              </svg>
+              Export CSS
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Column: Live Sample Webpage Preview -->
+      <section class="preview-pane" aria-label="Live sample webpage preview">
+        <div class="preview-toolbar">
+          <div class="preview-toolbar-left">
+            <h2 class="pane-title">Live Sample Webpage Preview</h2>
+            <span class="live-dot-badge">
+              <span class="live-dot"></span>
+              Real-time
+            </span>
+          </div>
+
+          <div class="preview-toolbar-right">
+            <button type="button" class="text-btn" id="openRecommenderBtn" title="Analyze a website URL for a tailored palette">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
+              </svg>
+              URL Ideas
+            </button>
+            <button type="button" class="text-btn" id="swapBrandBtn" title="Swap Primary Brand and Secondary/Accent colors">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 3l4 4-4 4"></path>
+                <path d="M20 7H4"></path>
+                <path d="M8 21l-4-4 4-4"></path>
+                <path d="M4 17h16"></path>
+              </svg>
+              Swap Brand
+            </button>
+            <div class="segmented viewport-toggle" role="group" aria-label="Viewport size">
+              <button type="button" class="seg-btn is-active" data-viewport="desktop" aria-label="Desktop view" title="Desktop preview">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                  <path d="M8 21h8M12 17v4"></path>
+                </svg>
+              </button>
+              <button type="button" class="seg-btn" data-viewport="mobile" aria-label="Mobile view" title="Mobile preview">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+                  <path d="M12 18h.01"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="browser-stage">
+          <div class="browser-frame" id="browserFrame">
+            <!-- Realistic Browser Chrome -->
+            <div class="browser-chrome">
+              <div class="chrome-dots" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <div class="chrome-address">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span id="previewUrlDisplay">yourbrand.design</span>
+              </div>
+              <div class="chrome-palette-dots" id="chromePaletteDots" aria-hidden="true"></div>
+            </div>
+
+            <!-- Interactive Miniature Sample Webpage -->
+            <div class="sample-site" id="sampleSite">
+              <!-- Navigation Bar -->
+              <nav class="sp-nav">
+                <div class="sp-logo">
+                  <span class="sp-logo-mark" aria-hidden="true"></span>
+                  <span id="previewBrandName">Northstar</span>
+                </div>
+                <div class="sp-nav-links">
+                  <a href="#preview-features" class="sp-nav-link" onclick="return false;">Features</a>
+                  <a href="#preview-about" class="sp-nav-link" onclick="return false;">Solutions</a>
+                  <a href="#preview-pricing" class="sp-nav-link" onclick="return false;">Pricing</a>
+                  <a href="#preview-docs" class="sp-nav-link" onclick="return false;">Docs</a>
+                </div>
+                <button type="button" class="sp-btn sp-btn-sm sp-btn-primary">Get started</button>
+              </nav>
+
+              <!-- Hero Section -->
+              <div class="sp-hero" id="preview-about">
+                <span class="sp-badge">
+                  <span class="sp-badge-dot"></span>
+                  <span id="previewTagline">Clean, balanced design system</span>
+                </span>
+                <h3 class="sp-headline" id="previewHeadline">Simple software built for focused teams.</h3>
+                <p class="sp-subtitle" id="previewSubtitle">
+                  Preview how your Background, Surface, Text, Primary Brand, and Secondary Accent work together across real buttons, cards, typography, and layout dividers.
+                </p>
+                <div class="sp-cta-row">
+                  <button type="button" class="sp-btn sp-btn-primary">Start free trial</button>
+                  <button type="button" class="sp-btn sp-btn-secondary">Learn more</button>
+                </div>
+
+                <div class="sp-hero-meta">
+                  <div class="sp-meta-chip">
+                    <span class="sp-meta-dot sp-meta-dot-primary"></span>
+                    Primary CTA stands out cleanly
+                  </div>
+                  <div class="sp-meta-chip">
+                    <span class="sp-meta-dot sp-meta-dot-accent"></span>
+                    Accent highlights key details
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3-Card Feature Grid -->
+              <div class="sp-features" id="preview-features">
+                <div class="sp-features-head">
+                  <h4>Built for clarity &amp; everyday usability</h4>
+                  <span class="sp-muted-sm">Surface / Card showcase</span>
+                </div>
+                <div class="sp-feature-grid">
+                  <article class="sp-card">
+                    <div class="sp-icon-box sp-icon-primary">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                        <path d="M2 17l10 5 10-5"></path>
+                        <path d="M2 12l10 5 10-5"></path>
+                      </svg>
+                    </div>
+                    <h5>Layered Surfaces</h5>
+                    <p>Subtle elevation separates cards from the background canvas without harsh visual clutter.</p>
+                    <span class="sp-card-link">Explore layers →</span>
+                  </article>
+
+                  <article class="sp-card sp-card-accent-top">
+                    <div class="sp-icon-box sp-icon-accent">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <path d="m9 12 2 2 4-4"></path>
+                      </svg>
+                    </div>
+                    <h5>Accessible Contrast</h5>
+                    <p>Body text and button labels remain crisp and readable so visitors scan effortlessly.</p>
+                    <span class="sp-card-link">View standards →</span>
+                  </article>
+
+                  <article class="sp-card">
+                    <div class="sp-icon-box sp-icon-primary">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                    </div>
+                    <h5>Instant Hierarchy</h5>
+                    <p>Primary brand and accent tones guide attention toward actions, status tags, and links.</p>
+                    <span class="sp-card-link">Try components →</span>
+                  </article>
+                </div>
+              </div>
+
+              <!-- Subtle Highlight Strip -->
+              <div class="sp-strip">
+                <div class="sp-strip-copy">
+                  <strong>Like how this palette feels?</strong>
+                  <span>Copy any HEX swatch on the left or export CSS variables directly.</span>
+                </div>
+                <button type="button" class="sp-btn sp-btn-sm sp-btn-accent" id="previewExportBtn">Export palette</button>
+              </div>
+
+              <!-- Simple Footer -->
+              <footer class="sp-footer">
+                <div class="sp-footer-brand">
+                  <span class="sp-footer-dot" aria-hidden="true"></span>
+                  <span>© 2026 <span id="previewFooterBrand">Northstar</span></span>
+                </div>
+                <div class="sp-footer-links">
+                  <span>About</span>
+                  <span>Privacy</span>
+                  <span>Terms</span>
+                  <span>Contact</span>
+                </div>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Export Modal -->
+  <div class="modal-backdrop" id="exportModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+      <div class="modal-header">
+        <h3 id="exportModalTitle">Export Color Palette</h3>
+        <button type="button" class="icon-btn icon-btn-sm" id="closeModalBtn" aria-label="Close export modal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab is-active" data-export-format="css" role="tab">CSS Variables</button>
+        <button type="button" class="modal-tab" data-export-format="tailwind" role="tab">Tailwind CSS</button>
+        <button type="button" class="modal-tab" data-export-format="json" role="tab">JSON</button>
+      </div>
+
+      <pre class="export-code" id="exportCode"></pre>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="modalCloseFooterBtn">Done</button>
+        <button type="button" class="btn btn-primary" id="copyExportBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          Copy Snippet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-swatch" id="toastSwatch"></span>
+    <span id="toastText">Copied!</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
